@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv*/
+.runtime-venv/
+.env
+.env.*
+*.sqlite*
+*.db
+*.log
+runs/
+reviewed-records.json

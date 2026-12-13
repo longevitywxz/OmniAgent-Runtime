@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "name": "laboratory-concentration",
+  "sources": {"lab": {"path": "source.csv"}},
+  "identity": ["sample", "method", "batch"],
+  "metrics": [{"name": "concentration", "value": "concentration", "unit": "unit"}],
+  "expected": [
+    {"sample": "S-17", "method": "colorimetry", "batch": "B12"},
+    {"sample": "S-18", "method": "colorimetry", "batch": "B12"}
+  ],
+  "citation": "ref"
+}

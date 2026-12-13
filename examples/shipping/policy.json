@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "name": "shipping-transit",
+  "sources": {"shipping": {"path": "source.csv"}},
+  "identity": ["route", "month", "carrier"],
+  "metrics": [{"name": "transit", "value": "transit", "unit": "unit"}],
+  "expected": [
+    {"route": "East", "month": "2026-11", "carrier": "Local A"},
+    {"route": "West", "month": "2026-10", "carrier": "Local B"}
+  ],
+  "citation": "ref"
+}
