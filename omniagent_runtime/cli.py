@@ -16,11 +16,15 @@ def main(argv=None):
         if hasattr(stream, 'reconfigure'):
             stream.reconfigure(encoding='utf-8')
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == 'mission':
+        from .mission import main as mission_main
+        return mission_main(argv[1:])
     if argv and argv[0] == 'chain':
         from .chain import main as chain_main
         return chain_main(argv[1:])
     parser = argparse.ArgumentParser(description='Local bounded evidence-report runtime / 本地证据报告运行时')
     commands = parser.add_subparsers(dest='command', required=True)
+    commands.add_parser('mission', help='Plan and run a checkpointed, reviewed local mission')
     task = commands.add_parser('task', help='Run a bounded read-only natural-language task')
     task.add_argument('--policy', required=True)
     task.add_argument('--request', required=True)

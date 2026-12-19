@@ -53,12 +53,17 @@ class LocalPlanner:
                   'search requires string query, sum requires string column. '
                   'Use only listed aliases and their allowed tools. Return no code or paths. '
                   'Use an empty array when the request cannot be fulfilled.')
+        return self.complete_json(system, dict(request=request, catalog=catalog),
+                                  schema=plan_schema(catalog))
+
+    def complete_json(self, system, request, *, schema=None):
+        """Request one structured steps envelope from the configured loopback transport."""
         payload = dict(model=self.model, messages=[dict(role='system', content=system),
-                   dict(role='user', content=json.dumps(dict(request=request, catalog=catalog), ensure_ascii=False))],
+                   dict(role='user', content=json.dumps(request, ensure_ascii=False))],
                    temperature=0, stream=False)
         if self.provider == 'ollama':
             payload.pop('temperature')
-            payload.update(format=plan_schema(catalog), think=False,
+            payload.update(format=schema if schema is not None else 'json', think=False,
                            options=dict(temperature=0, num_predict=768))
         else:
             payload.update(response_format=dict(type='json_object'), max_tokens=768)

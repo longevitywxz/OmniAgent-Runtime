@@ -1,18 +1,21 @@
-# OmniAgent Runtime
+<p align="center"><img src="docs/cover.svg" width="100%" alt="OmniAgent Runtime · Plan tasks, pick tools, resume work"></p>
 
-**Standalone runtime · 0.4.0 · Apache-2.0**
+<p align="center"><b><a href="https://github.com/longevitywxz/OmniAgent-Runtime/releases/latest">Download 0.5.0</a>　·　<a href="docs/mission.md">Missions</a>　·　<a href="docs/archive.md">Memory</a>　·　<a href="docs/frameworks.md">Frameworks</a>　·　<a href="https://github.com/longevitywxz/OmniAgent">Evidence SDK</a></b></p>
 
-[多工具数据流与 MCP](docs/chain.md) · [五框架跨会话交接](docs/workflow-hosts.md) · [独立终稿检查](https://github.com/longevitywxz/OmniAgent/blob/main/docs/delivery.md)
+**Give a goal to a local team of agents.** Inspect the plan, follow authorized tool calls and resume from a checkpoint. The host controls which files, tools and memories the agents can see.
 
-0.4.0 新增跨表分组报告、可暂停的数据流和五框架工作流入口。从 0.3.0 起支持本地模型规划、经宿主许可的 MCP stdio 访问、按作用域保存和删除的记忆，以及定时到期的单次队列任务。`oa-agent task` 可把请求拆成多个本地只读步骤。证据报告工作流继续使用 `run`、`resume` 和 `inspect`。
+| 任务 | 入口 |
+|---|---|
+| 从目标制定计划、根据执行结果选工具、分工复核 | [Mission](docs/mission.md) |
+| 跨会话调用长期记忆、从本地文档读取材料 | [Archive 与文档](docs/archive.md) |
+| 显式指定依赖顺序、连接 MCP | [工具链](docs/chain.md) |
+| 在五种框架间交接同一份跨表任务 | [暂停与恢复](docs/workflow-hosts.md) |
 
-Version 0.4.0 adds durable multi-file delivery, resumable tool chains and cross-framework handoff. Version 0.3.0 introduced optional local model planning, an authorized MCP stdio client, scoped memory, and a run-once due-task queue. The structured report workflow uses Evidence SDK 0.9.0. [Evidence SDK](https://pypi.org/project/omniagent-evidence/0.9.0/) · [Active component project](https://github.com/longevitywxz/OmniAgent)
+Install the GitHub wheel in a separate Python 3.11+ environment. The report workflow uses `omniagent-evidence==0.9.0`. Use the source archive for policies and examples.
 
-[Examples](examples/README.md) · [Tests](tests/test_runtime.py) · [License](LICENSE)
-
-`omniagent-runtime==0.4.0` requires Python 3.11+ and `omniagent-evidence==0.9.0`. The evidence report workflow creates structured reports from a host-selected CSV/TSV policy and verifies final output through Gate.
-
-独立应用包，不改变工作台或组件 SDK。默认使用确定性的离线提取模型，按宿主策略选原始行、拆分子任务、生成报告，经公开 Gate/flow 有限修正、最终核验后交付到本地 SQLite。没有预写的标准答案文件，也没有在线模型、任意代码执行、Shell、网络或外发工具。
+```sh
+python -m pip install "./omniagent_runtime-0.5.0-py3-none-any.whl[documents,mcp]"
+```
 
 ## Quick start / 快速开始
 

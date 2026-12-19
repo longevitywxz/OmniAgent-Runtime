@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="440" viewBox="0 0 1240 440" role="img" aria-labelledby="title">
+<title id="title">OmniAgent Runtime · Plan and resume local tasks</title>
+<defs>
+<linearGradient id="night" x2="1" y2=".35"><stop stop-color="#0a142b"/><stop offset="1" stop-color="#312244"/></linearGradient>
+<pattern id="mesh" width="96" height="54" patternUnits="userSpaceOnUse"><path d="M0 0L96 54M96 0L0 54" stroke="#ffb775" stroke-opacity=".14" fill="none"/></pattern>
+</defs>
+<rect width="1240" height="440" rx="22" fill="url(#night)"/>
+<path d="M810 0H1240V440H590Z" fill="url(#mesh)"/>
+<g transform="translate(64 60)" fill="none" stroke="#ffb775" stroke-width="5" stroke-linecap="round">
+<path d="M3 4H16M3 16H12M3 28H16C26 28 22 4 36 4M22 23L29 30 42 17"/></g>
+<g font-family="Segoe UI,Arial,sans-serif">
+<text x="128" y="85" fill="#ffb775" font-weight="700" font-size="21" letter-spacing="5">RUNTIME</text>
+<text x="58" y="202" fill="white" font-weight="700" font-size="101" letter-spacing="-5">OmniAgent</text>
+<text x="65" y="265" fill="#dceaf6" font-size="32">Plan tasks. Pick tools. Resume work.</text>
+<path d="M66 314H561" stroke="#fff" stroke-opacity=".23"/>
+<text x="66" y="366" font-size="20" fill="#ffb775" font-family="Consolas,monospace" letter-spacing="1">MCP    /    Agents    /    Memory</text>
+</g><g stroke="#ffc68a" stroke-width="4" fill="none">
+<path d="M680 229L827 143 964 225 1106 142"/><path d="M680 229L827 311 964 225 1106 306"/>
+<path d="M827 143V311M1106 142V306" stroke-dasharray="5 9" opacity=".42"/></g>
+<g transform="translate(684 199)">
+<path d="M-58 0V24L0 57 58 24V0Z" fill="#ea8357"/><path d="M0 30V57L58 24V0Z" fill="#db6b48"/>
+<path d="M-58 0L0 -33 58 0 0 33Z" fill="#ffb775"/>
+<g transform="scale(1 .65) rotate(35)" fill="none" stroke="#292348" stroke-width="5" stroke-linecap="round"><circle r="17"/><circle r="4"/></g></g><g transform="translate(827 117)">
+<path d="M-58 0V24L0 57 58 24V0Z" fill="#aeabc8"/><path d="M0 30V57L58 24V0Z" fill="#716895"/>
+<path d="M-58 0L0 -33 58 0 0 33Z" fill="#fff7f3"/>
+<g transform="scale(1 .65) rotate(35)" fill="none" stroke="#292348" stroke-width="5" stroke-linecap="round"><circle r="17"/><circle r="4"/></g></g><g transform="translate(827 281)">
+<path d="M-58 0V24L0 57 58 24V0Z" fill="#aeabc8"/><path d="M0 30V57L58 24V0Z" fill="#716895"/>
+<path d="M-58 0L0 -33 58 0 0 33Z" fill="#fff7f3"/>
+<g transform="scale(1 .65) rotate(35)" fill="none" stroke="#292348" stroke-width="5" stroke-linecap="round"><circle r="17"/><circle r="4"/></g></g><g transform="translate(964 199)">
+<path d="M-58 0V24L0 57 58 24V0Z" fill="#ea8357"/><path d="M0 30V57L58 24V0Z" fill="#db6b48"/>
+<path d="M-58 0L0 -33 58 0 0 33Z" fill="#ffb775"/>
+<g transform="scale(1 .65) rotate(35)" fill="none" stroke="#292348" stroke-width="5" stroke-linecap="round"><circle r="17"/><path d="M-6 0H6M0 -6V6"/></g></g><g transform="translate(1106 117)">
+<path d="M-58 0V24L0 57 58 24V0Z" fill="#aeabc8"/><path d="M0 30V57L58 24V0Z" fill="#716895"/>
+<path d="M-58 0L0 -33 58 0 0 33Z" fill="#fff7f3"/>
+<g transform="scale(1 .65) rotate(35)" fill="none" stroke="#292348" stroke-width="5" stroke-linecap="round"><circle r="17"/><circle r="4"/></g></g><g transform="translate(1106 281)">
+<path d="M-58 0V24L0 57 58 24V0Z" fill="#aeabc8"/><path d="M0 30V57L58 24V0Z" fill="#716895"/>
+<path d="M-58 0L0 -33 58 0 0 33Z" fill="#fff7f3"/>
+<g transform="scale(1 .65) rotate(35)" fill="none" stroke="#292348" stroke-width="5" stroke-linecap="round"><circle r="17"/><path d="M-7 0L-2 6 8 -6"/></g></g></svg>
