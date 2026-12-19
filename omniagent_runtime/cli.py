@@ -2,10 +2,12 @@ import argparse
 import json
 from pathlib import Path
 import sys
+from sqlite3 import Error as SQLiteError
 
 from omniagent.flow import Store, Limits
 from .runtime import Runtime, connection
 from .tasks import TaskRuntime
+from .operations import add_commands,operate,planner_from,planner_options
 
 
 def main(argv=None):
@@ -17,6 +19,8 @@ def main(argv=None):
     task = commands.add_parser('task', help='Run a bounded read-only natural-language task')
     task.add_argument('--policy', required=True)
     task.add_argument('--request', required=True)
+    planner_options(task)
+    add_commands(commands)
     for command in ('run', 'resume'):
         p = commands.add_parser(command)
         p.add_argument('--policy', required=True)
@@ -35,7 +39,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.command == 'task':
-            result = TaskRuntime.from_file(args.policy).run(args.request)
+            result = TaskRuntime.from_file(args.policy).run(args.request,planner=planner_from(args))
+        elif args.command in ('mcp','memory','queue'):
+            result=operate(args)
         elif args.command == 'inspect':
             if not Path(args.store).is_file():
                 raise ValueError('Store does not exist')
@@ -62,8 +68,8 @@ def main(argv=None):
                 review_records=review, pause_after=args.pause_after,
                 limits=Limits(max_attempts=args.max_attempts, max_cost=args.max_cost, timeout_seconds=args.timeout))
         print(json.dumps(result, ensure_ascii=False, allow_nan=False))
-        return 0 if result.get('status') in ('DELIVERED','COMPLETED') or args.command == 'inspect' and result['state'] else 1
-    except (ValueError, OSError, KeyError) as exc:
+        return 0 if result.get('status') in ('DELIVERED','COMPLETED','IDLE') or args.command == 'inspect' and result['state'] else 1
+    except (ValueError, OSError, KeyError, SQLiteError) as exc:
         print(json.dumps(dict(status='REVIEW', code='CONFIG_ERROR', reason=str(exc), output=None), ensure_ascii=False))
         return 2
 

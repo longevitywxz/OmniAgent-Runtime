@@ -49,12 +49,14 @@ def plan_request(request):
 class TaskRuntime:
     """Host configuration grants tools per file. A planner proposes data only."""
     @classmethod
-    def from_file(cls, path):
+    def from_file(cls, path, *, expected_sha256=None):
         path = Path(path).resolve(strict=True)
         with path.open('rb') as stream:
             raw = stream.read(65537)
         if len(raw) > 65536:
             raise ValueError('Policy exceeds 64 KiB')
+        if expected_sha256 is not None and sha256(raw).hexdigest() != expected_sha256:
+            raise TaskError('POLICY_CHANGED', 'Policy bytes differ from the queued snapshot')
         config = parse(raw.decode('utf-8-sig'))
         if type(config) is not dict or 'resources' not in config or set(config) - {'resources', 'max_steps', 'max_bytes', 'timeout_seconds'}:
             raise ValueError('Invalid task policy')

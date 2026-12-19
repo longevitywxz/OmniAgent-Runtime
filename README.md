@@ -1,14 +1,14 @@
 # OmniAgent Runtime
 
-**Standalone runtime · 0.2.0 · Apache-2.0**
+**Standalone runtime · 0.3.0 · Apache-2.0**
 
-0.2.0 恢复独立 Runtime 的开发。新增 `oa-agent task`，可把中英文任务拆成多个本地只读步骤，按宿主许可读取行、查找文字和精确汇总 CSV。原有证据报告工作流继续使用 `run`、`resume` 和 `inspect`。
+0.3.0 支持本地模型规划、经宿主许可的 MCP stdio 访问、按作用域保存和删除的记忆，以及定时到期的单次队列任务。`oa-agent task` 可把请求拆成多个本地只读步骤。证据报告工作流继续使用 `run`、`resume` 和 `inspect`。
 
-Version 0.2.0 adds a local read-only interpreter for bounded English and Chinese requests. The structured report workflow retains its existing [Evidence SDK 0.9.0](https://pypi.org/project/omniagent-evidence/0.9.0/) dependency. [Active component project](https://github.com/longevitywxz/OmniAgent).
+Version 0.3.0 adds optional local model planning, an authorized MCP stdio client, scoped memory, and a run-once due-task queue. The structured report workflow uses Evidence SDK 0.9.0. [Evidence SDK](https://pypi.org/project/omniagent-evidence/0.9.0/) · [Active component project](https://github.com/longevitywxz/OmniAgent)
 
 [Examples](examples/README.md) · [Tests](tests/test_runtime.py) · [License](LICENSE)
 
-`omniagent-runtime==0.2.0` requires Python 3.11+ and `omniagent-evidence==0.9.0`. The report workflow creates structured reports from a host-selected CSV/TSV policy and verifies final output through Gate.
+`omniagent-runtime==0.3.0` requires Python 3.11+ and `omniagent-evidence==0.9.0`. The report workflow creates structured reports from a host-selected CSV/TSV policy and verifies final output through Gate.
 
 独立应用包，不改变工作台或组件 SDK。默认使用确定性的离线提取模型，按宿主策略选原始行、拆分子任务、生成报告，经公开 Gate/flow 有限修正、最终核验后交付到本地 SQLite。没有预写的标准答案文件，也没有在线模型、任意代码执行、Shell、网络或外发工具。
 
@@ -41,6 +41,59 @@ result = runtime.run("请统计订单金额", planner=host_planner)
 ```
 
 The callback sees the request and allowed alias/tool names. The host owns callback execution and must bound its latency. Runtime enforces its deadline after the callback returns. `COMPLETED` is a local task result with provenance. The older report entry continues to use `DELIVERED` for a Gate-verified structured report.
+
+### Local planning / 本地模型规划
+
+Run a local model server and substitute its actual model identifier. Ollama uses `/api/chat`. An OpenAI-compatible local server uses `/v1/chat/completions`. Both accept an explicit loopback IP and port.
+
+```powershell
+oa-agent task --policy examples/general/local-model.json --planner-timeout 30 --request 'Sum the amount column of orders using the sum tool' --provider ollama --endpoint http://127.0.0.1:11434 --model YOUR_LOCAL_MODEL
+oa-agent task --policy examples/general/policy.json --request 'Find which line mentions timeout' --provider openai --endpoint http://127.0.0.1:8000 --model YOUR_LOCAL_MODEL
+```
+
+Ollama 需要支持 JSON Schema 的本地文本模型。工具参数结构来自宿主资源清单，输出依然要经过独立校验。上例给首次加载预留了 30 秒请求、35 秒任务窗口，原有 policy.json 为 5 秒。规划器只收到请求与宿主许可的资源别名和工具名。`LocalPlanner(provider, endpoint, model)` 返回可给 `TaskRuntime.run(..., planner=...)` 使用的回调。响应必须是含一个 `steps` 数组的 JSON 对象。整份计划通过 `TaskRuntime` 的权限和参数校验后才能读取文件。`--key-env` 可引用本机兼容服务的可选鉴权变量。工具结果只交还本地调用方。
+
+### MCP stdio / 宿主许可的 MCP 访问
+
+Install the `mcp` extra and create a trusted host policy with the following shape. Substitute the executable and script with a server you control. The program starts only when you invoke the MCP entry point.
+
+```json
+{
+  "command": "C:/my-env/Scripts/python.exe",
+  "args": ["C:/my-tools/catalog_server.py"],
+  "tools": ["lookup"],
+  "resources": ["demo://inventory"],
+  "prompts": ["describe"],
+  "timeout": 10
+}
+```
+
+```powershell
+oa-agent mcp --policy mcp-policy.json list
+oa-agent mcp --policy mcp-policy.json call lookup --arguments '{"name":"sample"}'
+oa-agent mcp --policy mcp-policy.json read demo://inventory
+oa-agent mcp --policy mcp-policy.json prompt describe --arguments '{"name":"sample"}'
+```
+
+`await MCPClient.from_file(path).execute(action, name, arguments)` 提供相同 API。列表筛掉未许可名称，服务器分页时标记 `truncated`。宿主选择并信任 stdio 可执行程序和参数，并负责批准工具的行为。MCP 客户端和模型规划器分别使用自己的入口。
+
+### Memory and scheduled tasks / 记忆与定时任务
+
+```powershell
+oa-agent memory --store runtime.sqlite3 --scope shipping put preference '{"region":"East"}'
+oa-agent memory --store runtime.sqlite3 --scope shipping get preference
+oa-agent memory --store runtime.sqlite3 --scope shipping delete preference
+oa-agent queue --store runtime.sqlite3 --scope shipping enqueue --policy examples/general/policy.json --request 'sum orders column amount' --after 60
+oa-agent queue --store runtime.sqlite3 --scope shipping run-once --policy examples/general/policy.json
+oa-agent queue --store runtime.sqlite3 --scope shipping list
+oa-agent queue --store runtime.sqlite3 --scope shipping show JOB_ID
+```
+
+`LocalStore(path, scope=...)` 使用同一作用域读写并删除记忆记录。作用域是数据库内的逻辑隔离。宿主负责文件访问权限和备份保留。记忆通过显式 API 读写，交由宿主决定是否用于另一次请求。
+
+`run-once` 领取当前作用域与策略下最早到期的一项，执行后保存回执。无到期项返回 `IDLE`。宿主可用自己的调度器按时调用此命令。队列锁定提交时的策略字节摘要，运行时读取该策略许可下的当前数据。执行进程中止时，`RUNNING` 记录留给操作员检查。队列运行可使用同一组本地规划参数。
+
+Optional integrations have individual extras `crewai`, `autogen-core`, `langchain-core`, `langgraph`, `openai-agents`, and `mcp`. [Framework entry points](docs/frameworks.md)
 
 ### Evidence report entry / 证据报告入口
 

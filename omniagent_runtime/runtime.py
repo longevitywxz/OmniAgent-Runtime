@@ -202,7 +202,8 @@ class Runtime:
         else:
             result['verification'] = result.get('decision')
         actual_run = result.get('run_id', run_id)
-        result.update(plan=plan, tools=self._tool_trace(actual_run), runtime_version='0.1.0.dev0', model=model)
+        from . import __version__
+        result.update(plan=plan, tools=self._tool_trace(actual_run), runtime_version=__version__, model=model)
         return result
 
     def run(self, task, **kwargs):

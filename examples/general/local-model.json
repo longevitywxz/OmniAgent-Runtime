@@ -1,0 +1,20 @@
+{
+  "resources": {
+    "notes": {
+      "path": "notes.txt",
+      "tools": [
+        "read",
+        "search"
+      ]
+    },
+    "orders": {
+      "path": "orders.csv",
+      "tools": [
+        "sum"
+      ]
+    }
+  },
+  "max_steps": 4,
+  "max_bytes": 65536,
+  "timeout_seconds": 35
+}
