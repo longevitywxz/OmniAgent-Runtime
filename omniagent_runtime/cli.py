@@ -5,6 +5,7 @@ import sys
 
 from omniagent.flow import Store, Limits
 from .runtime import Runtime, connection
+from .tasks import TaskRuntime
 
 
 def main(argv=None):
@@ -13,6 +14,9 @@ def main(argv=None):
             stream.reconfigure(encoding='utf-8')
     parser = argparse.ArgumentParser(description='Local bounded evidence-report runtime / 本地证据报告运行时')
     commands = parser.add_subparsers(dest='command', required=True)
+    task = commands.add_parser('task', help='Run a bounded read-only natural-language task')
+    task.add_argument('--policy', required=True)
+    task.add_argument('--request', required=True)
     for command in ('run', 'resume'):
         p = commands.add_parser(command)
         p.add_argument('--policy', required=True)
@@ -30,7 +34,9 @@ def main(argv=None):
     p.add_argument('--run-id', required=True)
     args = parser.parse_args(argv)
     try:
-        if args.command == 'inspect':
+        if args.command == 'task':
+            result = TaskRuntime.from_file(args.policy).run(args.request)
+        elif args.command == 'inspect':
             if not Path(args.store).is_file():
                 raise ValueError('Store does not exist')
             store = Store(args.store)
@@ -56,7 +62,7 @@ def main(argv=None):
                 review_records=review, pause_after=args.pause_after,
                 limits=Limits(max_attempts=args.max_attempts, max_cost=args.max_cost, timeout_seconds=args.timeout))
         print(json.dumps(result, ensure_ascii=False, allow_nan=False))
-        return 0 if result.get('status') == 'DELIVERED' or args.command == 'inspect' and result['state'] else 1
+        return 0 if result.get('status') in ('DELIVERED','COMPLETED') or args.command == 'inspect' and result['state'] else 1
     except (ValueError, OSError, KeyError) as exc:
         print(json.dumps(dict(status='REVIEW', code='CONFIG_ERROR', reason=str(exc), output=None), ensure_ascii=False))
         return 2

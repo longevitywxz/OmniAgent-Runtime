@@ -1,22 +1,52 @@
 # OmniAgent Runtime
 
-**Archived prototype · 2026-12-13 · 0.1.0.dev0 · Apache-2.0**
+**Standalone runtime · 0.2.0 · Apache-2.0**
 
-本仓库只读封存通用 Agent 方向的早期原型。开发已暂停。保留了本地结构化报告任务、工具调用、检查点、人审及可选的双任务示例。任务由宿主策略限定，暂不具备开放式任务规划能力。
+0.2.0 恢复独立 Runtime 的开发。新增 `oa-agent task`，可把中英文任务拆成多个本地只读步骤，按宿主许可读取行、查找文字和精确汇总 CSV。原有证据报告工作流继续使用 `run`、`resume` 和 `inspect`。
 
-Development is paused. This standalone snapshot preserves the runtime code, synthetic examples and tests. It uses the published [Evidence SDK 0.9.0](https://pypi.org/project/omniagent-evidence/0.9.0/) as a dependency. This repository contains no SDK source, Studio frontend or integration packages. [Active component project](https://github.com/longevitywxz/OmniAgent).
+Version 0.2.0 adds a local read-only interpreter for bounded English and Chinese requests. The structured report workflow retains its existing [Evidence SDK 0.9.0](https://pypi.org/project/omniagent-evidence/0.9.0/) dependency. [Active component project](https://github.com/longevitywxz/OmniAgent).
 
 [Examples](examples/README.md) · [Tests](tests/test_runtime.py) · [License](LICENSE)
 
-Independent package `omniagent-runtime==0.1.0.dev0`, Python 3.11+, with one mandatory dependency: `omniagent-evidence==0.9.0`. It does not change Studio or the component SDK. This first runtime creates structured evidence reports from a host-selected CSV/TSV policy. It is a bounded application runtime, not an unrestricted autonomous agent.
+`omniagent-runtime==0.2.0` requires Python 3.11+ and `omniagent-evidence==0.9.0`. The report workflow creates structured reports from a host-selected CSV/TSV policy and verifies final output through Gate.
 
 独立应用包，不改变工作台或组件 SDK。默认使用确定性的离线提取模型，按宿主策略选原始行、拆分子任务、生成报告，经公开 Gate/flow 有限修正、最终核验后交付到本地 SQLite。没有预写的标准答案文件，也没有在线模型、任意代码执行、Shell、网络或外发工具。
 
 ## Quick start / 快速开始
 
+### Read-only task entry / 通用任务入口
+
+```powershell
+oa-agent task --policy examples/general/policy.json --request 'read notes lines 1-2'
+oa-agent task --policy examples/general/policy.json --request '在 notes 中查找“超时”'
+oa-agent task --policy examples/general/policy.json --request '汇总 orders 的 amount 列'
+oa-agent task --policy examples/general/policy.json --request '读取 notes 第1至2行；在 notes 中查找“超时”，并汇总 orders 的 amount 列'
+```
+
+从仓库运行时可以用 `python -B -m omniagent_runtime task` 替代 `oa-agent task`。策略文件的 `resources` 用稳定名称映射相对文件路径和许可工具。输出提供计划、执行步数、累计读字节及每个结果对应的 SHA256 和物理行区间。求和按原始十进制精确计算，非整数以分数字符串返回。普通查找为空时返回空列表，超过上限或失败时返回 `REVIEW` 及原因。
+
+The default interpreter recognizes the demonstrated syntax and English `search NAME for "literal"`, `sum NAME column COLUMN`, and `and then` chaining. It executes independent steps in order. The whole plan must pass permission and argument checks before reading files. Limits cover step count, source bytes, output bytes and elapsed time. UTF-8 text and ordinary decimal CSV values are supported. The tool catalog assumes a trusted local publisher and stable filesystem paths during a read.
+
+```python
+from omniagent_runtime import TaskRuntime
+
+runtime = TaskRuntime.from_file("examples/general/policy.json")
+result = runtime.run('search notes for "timeout"')
+
+def host_planner(request, catalog):
+    # A trusted host can translate requests to the same bounded step schema.
+    return [{"tool": "sum", "resource": "orders", "column": "amount"}]
+
+result = runtime.run("请统计订单金额", planner=host_planner)
+```
+
+The callback sees the request and allowed alias/tool names. The host owns callback execution and must bound its latency. Runtime enforces its deadline after the callback returns. `COMPLETED` is a local task result with provenance. The older report entry continues to use `DELIVERED` for a Gate-verified structured report.
+
+### Evidence report entry / 证据报告入口
+
 以下命令每次运行一个项目。`--task` 只命名任务，范围由 `policy.json` 指定。[并行双任务与离线预览](examples/README.md)来自单独的 LangGraph 示例，需要可选依赖。
 
-From this repository root, create a separate Python 3.11+ environment. These PowerShell commands install the archived source and its pinned dependency, then run both local examples and the core tests.
+From this repository root, these PowerShell commands install the current source and its pinned dependency into a separate Python 3.11+ environment, then run both local report examples and the core tests.
 
 ```powershell
 python -m venv .runtime-venv
