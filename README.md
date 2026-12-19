@@ -1,18 +1,36 @@
 # OmniAgent Runtime
 
-**Standalone runtime · 0.3.0 · Apache-2.0**
+**Standalone runtime · 0.4.0 · Apache-2.0**
 
-0.3.0 支持本地模型规划、经宿主许可的 MCP stdio 访问、按作用域保存和删除的记忆，以及定时到期的单次队列任务。`oa-agent task` 可把请求拆成多个本地只读步骤。证据报告工作流继续使用 `run`、`resume` 和 `inspect`。
+[多工具数据流与 MCP](docs/chain.md) · [五框架跨会话交接](docs/workflow-hosts.md) · [独立终稿检查](https://github.com/longevitywxz/OmniAgent/blob/main/docs/delivery.md)
 
-Version 0.3.0 adds optional local model planning, an authorized MCP stdio client, scoped memory, and a run-once due-task queue. The structured report workflow uses Evidence SDK 0.9.0. [Evidence SDK](https://pypi.org/project/omniagent-evidence/0.9.0/) · [Active component project](https://github.com/longevitywxz/OmniAgent)
+0.4.0 新增跨表分组报告、可暂停的数据流和五框架工作流入口。从 0.3.0 起支持本地模型规划、经宿主许可的 MCP stdio 访问、按作用域保存和删除的记忆，以及定时到期的单次队列任务。`oa-agent task` 可把请求拆成多个本地只读步骤。证据报告工作流继续使用 `run`、`resume` 和 `inspect`。
+
+Version 0.4.0 adds durable multi-file delivery, resumable tool chains and cross-framework handoff. Version 0.3.0 introduced optional local model planning, an authorized MCP stdio client, scoped memory, and a run-once due-task queue. The structured report workflow uses Evidence SDK 0.9.0. [Evidence SDK](https://pypi.org/project/omniagent-evidence/0.9.0/) · [Active component project](https://github.com/longevitywxz/OmniAgent)
 
 [Examples](examples/README.md) · [Tests](tests/test_runtime.py) · [License](LICENSE)
 
-`omniagent-runtime==0.3.0` requires Python 3.11+ and `omniagent-evidence==0.9.0`. The report workflow creates structured reports from a host-selected CSV/TSV policy and verifies final output through Gate.
+`omniagent-runtime==0.4.0` requires Python 3.11+ and `omniagent-evidence==0.9.0`. The evidence report workflow creates structured reports from a host-selected CSV/TSV policy and verifies final output through Gate.
 
 独立应用包，不改变工作台或组件 SDK。默认使用确定性的离线提取模型，按宿主策略选原始行、拆分子任务、生成报告，经公开 Gate/flow 有限修正、最终核验后交付到本地 SQLite。没有预写的标准答案文件，也没有在线模型、任意代码执行、Shell、网络或外发工具。
 
 ## Quick start / 快速开始
+
+### Resumable delivery / 可续跑的跨表交付
+
+```powershell
+oa-agent workflow --policy examples/workflow-logistics/policy.json --store workflow.sqlite3 --scope demo --run-id logistics --out logistics-report --pause-after 2
+oa-agent workflow --policy examples/workflow-logistics/policy.json --store workflow.sqlite3 --scope demo --run-id logistics --out logistics-report
+oa-agent workflow --policy examples/workflow-laboratory/policy.json --store workflow.sqlite3 --scope demo --run-id laboratory --out laboratory-report --request '按策略汇总订单并生成交付报告'
+```
+
+`WorkflowRuntime(policy_path, store=..., scope=...).run(run_id=..., out=..., pause_after=...)` provides the same entry point. Its receipt carries the status, completed and reused stages, and the report once delivered. `--pause-after` counts newly committed stages in this invocation. 再运行同一个任务编号即可继续，前提是作用域、目标路径和策略／源文件的字节摘要相符。`--request` 接受上例中文句式或 `Build the grouped delivery report using the policy`。宿主策略给定数据范围和列绑定。
+
+The `oa-delivery/1` policy binds `orders` and `rates` to two CSV file names beside the policy. `join` selects the shared composite identity. `group` and `left` refer to orders columns, while `right` and `unit` refer to rates columns. Each side must have a unique complete key and the two key sets must agree. Totals use exact decimal multiplication and addition. References are one-based **record** positions in the two original files, excluding the header. Source hashes cover the original bytes.
+
+The read, join, aggregate and render stages save checksum-verified outputs in SQLite. Publish writes `report.json`, `report.csv` and `report.md` in a staged directory and renames it into a previously absent target. The parent directory must exist. A repeated invocation checks the current inputs and the actual three files before returning `ALREADY_DELIVERED`. If execution stops after the rename, the next invocation can recognize the complete, exact artifact set and finish the checkpoint. An altered delivery is held for review and its files remain available for inspection.
+
+每表预算为 1 MiB、2,000 行和 32 列，每份交付文件上限为 4 MiB，策略为 64 KiB 无 BOM UTF-8。文件名须为同目录合法非隐藏 CSV 名。列名与角色不能跨大小写重名，CSV 拒绝 NUL。身份、组和单位字段要求完整可打印，拒绝首尾空白及 `NA`、`unknown`、`未知` 等假空值。步骤之间及计算阶段检查运行时限，续跑可以继续使用已完成检查点。SQLite 将相同数据库内的任务编号绑定到宿主作用域，并为一个目标目录保留唯一任务。作用域由可信宿主传入，数据库与目录权限由宿主管理。操作系统对并发外部文件写入和断电的保证仍取决于部署环境。
 
 ### Read-only task entry / 通用任务入口
 
@@ -109,7 +127,7 @@ python -m venv .runtime-venv
 .runtime-venv/Scripts/python -B -m unittest discover -s tests -v
 ```
 
-Exit code 0 means delivered (or existing run inspected); 1 review/pause/refusal; 2 invalid configuration. Stdout is JSON. Only `status == "DELIVERED"` with a verified output authorizes consuming the report. No external delivery is performed.
+For chain and workflow, exit code 0 includes a requested pause. Inspect status before consuming the result. For the legacy report command, 0 means delivered or inspected, 1 review/pause/refusal and 2 invalid configuration. Stdout is JSON. Only `status == "DELIVERED"` with a verified output authorizes consuming the report. No external delivery is performed.
 
 ## Custom task / 自定义任务
 

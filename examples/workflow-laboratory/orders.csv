@@ -1,0 +1,4 @@
+id,version,lab,assay,runs
+S01,2025,北区,PCR,10
+S02,2025,北区,PCR,0.5
+S03,2025,南区,ELISA,-1.5

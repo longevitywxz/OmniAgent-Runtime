@@ -1,0 +1,1 @@
+{"schema":"oa-delivery/1","sources":{"rates":"rates.csv","orders":"orders.csv"},"join":["id","version"],"group":["region"],"left":"qty","right":"price","unit":"currency"}

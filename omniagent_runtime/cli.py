@@ -8,12 +8,17 @@ from omniagent.flow import Store, Limits
 from .runtime import Runtime, connection
 from .tasks import TaskRuntime
 from .operations import add_commands,operate,planner_from,planner_options
+from .workflow import WorkflowRuntime
 
 
 def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, 'reconfigure'):
             stream.reconfigure(encoding='utf-8')
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == 'chain':
+        from .chain import main as chain_main
+        return chain_main(argv[1:])
     parser = argparse.ArgumentParser(description='Local bounded evidence-report runtime / 本地证据报告运行时')
     commands = parser.add_subparsers(dest='command', required=True)
     task = commands.add_parser('task', help='Run a bounded read-only natural-language task')
@@ -21,6 +26,13 @@ def main(argv=None):
     task.add_argument('--request', required=True)
     planner_options(task)
     add_commands(commands)
+    commands.add_parser('chain', help='Run a host-defined cross-tool data flow')
+    workflow = commands.add_parser('workflow', help='Resume a local oa-delivery/1 workflow')
+    for flag in ('policy', 'store', 'scope', 'run-id', 'out'):
+        workflow.add_argument('--'+flag, required=True)
+    workflow.add_argument('--pause-after', type=int)
+    workflow.add_argument('--timeout', type=float, default=30)
+    workflow.add_argument('--request')
     for command in ('run', 'resume'):
         p = commands.add_parser(command)
         p.add_argument('--policy', required=True)
@@ -40,6 +52,9 @@ def main(argv=None):
     try:
         if args.command == 'task':
             result = TaskRuntime.from_file(args.policy).run(args.request,planner=planner_from(args))
+        elif args.command == 'workflow':
+            result = WorkflowRuntime(args.policy,store=args.store,scope=args.scope).run(
+                run_id=args.run_id,out=args.out,pause_after=args.pause_after,timeout_seconds=args.timeout,request=args.request)
         elif args.command in ('mcp','memory','queue'):
             result=operate(args)
         elif args.command == 'inspect':
@@ -68,7 +83,9 @@ def main(argv=None):
                 review_records=review, pause_after=args.pause_after,
                 limits=Limits(max_attempts=args.max_attempts, max_cost=args.max_cost, timeout_seconds=args.timeout))
         print(json.dumps(result, ensure_ascii=False, allow_nan=False))
-        return 0 if result.get('status') in ('DELIVERED','COMPLETED','IDLE') or args.command == 'inspect' and result['state'] else 1
+        return 0 if (result.get('status') in ('DELIVERED','COMPLETED','IDLE')
+                     or args.command == 'inspect' and result['state']
+                     or args.command == 'workflow' and result.get('status') == 'PAUSED') else 1
     except (ValueError, OSError, KeyError, SQLiteError) as exc:
         print(json.dumps(dict(status='REVIEW', code='CONFIG_ERROR', reason=str(exc), output=None), ensure_ascii=False))
         return 2

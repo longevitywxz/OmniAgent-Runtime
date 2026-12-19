@@ -1,0 +1,2 @@
+East: express service
+West: standard service

@@ -1,0 +1,43 @@
+{
+  "files": {
+    "teams": "teams.csv",
+    "orders": "orders.csv",
+    "rules": "rules.txt"
+  },
+  "steps": [
+    {
+      "id": "area",
+      "op": "lookup",
+      "file": "teams",
+      "match": "customer",
+      "value": "A17",
+      "column": "region"
+    },
+    {
+      "id": "policy",
+      "op": "search",
+      "file": "rules",
+      "value": {
+        "from": "area"
+      }
+    },
+    {
+      "id": "net",
+      "op": "sum_where",
+      "file": "orders",
+      "match": "region",
+      "value": {
+        "from": "area"
+      },
+      "column": "amount"
+    },
+    {
+      "id": "check",
+      "op": "assert_equal",
+      "left": {
+        "from": "net"
+      },
+      "right": "11.25"
+    }
+  ]
+}

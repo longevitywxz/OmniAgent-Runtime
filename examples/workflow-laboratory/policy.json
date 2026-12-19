@@ -1,0 +1,1 @@
+{"schema":"oa-delivery/1","sources":{"orders":"orders.csv","rates":"rates.csv"},"join":["id","version"],"group":["lab","assay"],"left":"runs","right":"fee","unit":"currency"}
